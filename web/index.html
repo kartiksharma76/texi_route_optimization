@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taxi RL Dashboard | Route Optimization</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Main Header -->
+        <header class="main-header">
+            <div class="header-left">
+                <div class="logo">🚖</div>
+                <div class="title-group">
+                    <h1>Taxi Route Optimization</h1>
+                    <p class="subtitle">Q-Learning • Gymnasium Taxi-v3 • Epsilon-Greedy Policy</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="episode-counter">
+                    <span class="label">Episode</span>
+                    <div class="count-value">
+                        <span id="current-ep">0</span>
+                        <span class="divider">/</span>
+                        <span class="total">10,000</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="environment">
+                <span class="icon">🚕</span> Environment
+            </button>
+            <button class="tab-btn" data-tab="learning">
+                <span class="icon">📈</span> Learning Curves
+            </button>
+            <button class="tab-btn" data-tab="files">
+                <span class="icon">📁</span> Project Files
+            </button>
+            <button class="tab-btn" data-tab="params">
+                <span class="icon">⚙️</span> Hyperparams
+            </button>
+            <button class="tab-btn" data-tab="ai-assistant">
+                <span class="icon">🤖</span> AI Assistant
+            </button>
+        </nav>
+
+        <!-- Tab Content -->
+        <main class="content">
+            <!-- Environment Tab -->
+            <section id="environment" class="tab-content active">
+                <div class="env-layout">
+                    <!-- Left: Grid View -->
+                    <div class="grid-section">
+                        <h3 class="section-title">TAXI-V3 GRID (5×5)</h3>
+                        <div class="grid-container" id="grid">
+                            <div id="taxi" class="taxi">🚕</div>
+                            <div id="passenger" class="passenger">🧍</div>
+                            <div id="destination" class="dest-marker"></div>
+                        </div>
+                        <div class="grid-legend">
+                            <span class="legend-item"><span class="dot red"></span> R-Red</span>
+                            <span class="legend-item"><span class="dot green"></span> G-Green</span>
+                            <span class="legend-item"><span class="dot yellow"></span> Y-Yellow</span>
+                            <span class="legend-item"><span class="dot blue"></span> B-Blue</span>
+                        </div>
+
+                        <!-- Intelligence Log -->
+                        <div class="intelligence-log-container">
+                            <h3 class="section-title">Live Intelligence Log</h3>
+                            <div id="log" class="log-view">
+                                <div class="log-entry system">System initialized. Ready for training.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Stats & Controls -->
+                    <div class="stats-section">
+                        <div class="section-group">
+                            <h3 class="section-title">LIVE STATS</h3>
+                            <div class="stats-grid">
+                                <div class="stat-card">
+                                    <div class="val" id="avg-reward">0.0</div>
+                                    <label>Avg Reward</label>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="val" id="avg-steps">0</div>
+                                    <label>Avg Steps</label>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="val">500</div>
+                                    <label>States</label>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="val">6</div>
+                                    <label>Actions</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section-group">
+                            <h3 class="section-title">EXPLORATION</h3>
+                            <div class="exploration-card">
+                                <div class="epsilon-row">
+                                    <span class="label">ε = <span id="epsilon-val">1.000</span></span>
+                                    <div class="progress-container">
+                                        <div class="progress-bar" id="epsilon-bar" style="width: 100%;"></div>
+                                    </div>
+                                </div>
+                                <p class="caption">Balancing explore / exploit</p>
+                            </div>
+                        </div>
+
+                        <div class="section-group">
+                            <h3 class="section-title">Bellman Update</h3>
+                            <div class="formula-card">
+                                <code>Q(s,a) ← Q(s,a) + α·[r + γ·max Q(s',a') - Q(s,a)]</code>
+                            </div>
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <button id="btn-train" class="primary-btn">Train Batch</button>
+                            <button id="btn-auto" class="secondary-btn">Auto-Play</button>
+                            <button id="btn-reset" class="ghost-btn">Reset Env</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Learning Curves Tab -->
+            <section id="learning" class="tab-content">
+                <div class="charts-layout">
+                    <div class="chart-container">
+                        <h3>Reward History</h3>
+                        <canvas id="chart-rewards"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Steps to Completion</h3>
+                        <canvas id="chart-steps"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Project Files Tab -->
+            <section id="files" class="tab-content">
+                <div class="code-explorer">
+                    <div class="file-list">
+                        <div class="file-item active">q_agent.py</div>
+                        <div class="file-item">train.py</div>
+                        <div class="file-item">evaluate.py</div>
+                    </div>
+                    <div class="code-view">
+                        <pre><code># Q-Learning Core Implementation
+def update(self, s, a, r, ns, done):
+    """
+    Update Q-value based on Bellman equation
+    """
+    # Find max future reward
+    next_max = 0 if done else max(self.q_table[ns])
+    
+    # Bellman update rule
+    target = r + self.gamma * next_max
+    current = self.q_table[s][a]
+    
+    # Apply learning rate
+    self.q_table[s][a] += self.alpha * (target - current)</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Hyperparams Tab -->
+            <section id="params" class="tab-content">
+                <div class="params-layout">
+                    <div class="param-group">
+                        <div class="param-header">
+                            <label>Learning Rate (α)</label>
+                            <span class="param-val" id="val-lr">0.10</span>
+                        </div>
+                        <input type="range" id="slider-lr" min="0.01" max="0.5" step="0.01" value="0.1">
+                        <p class="desc">Controls how much new information overrides existing Q-values.</p>
+                    </div>
+
+                    <div class="param-group">
+                        <div class="param-header">
+                            <label>Discount Factor (γ)</label>
+                            <span class="param-val" id="val-gamma">0.99</span>
+                        </div>
+                        <input type="range" id="slider-gamma" min="0.5" max="0.999" step="0.001" value="0.99">
+                        <p class="desc">Determines the importance of future rewards vs immediate rewards.</p>
+                    </div>
+
+                    <div class="param-group">
+                        <div class="param-header">
+                            <label>Epsilon Decay Rate</label>
+                            <span class="param-val" id="val-decay">0.995</span>
+                        </div>
+                        <input type="range" id="slider-decay" min="0.9" max="0.999" step="0.001" value="0.995">
+                        <p class="desc">The rate at which the agent switches from exploration to exploitation.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AI Assistant Tab -->
+            <section id="ai-assistant" class="tab-content">
+                <div class="chat-layout">
+                    <div class="chat-header">
+                        <div class="ai-avatar">N</div>
+                        <div class="ai-info">
+                            <h3>NVIDIA AI Expert</h3>
+                            <p>RL Specialist • Llama-3 Powered</p>
+                        </div>
+                        <button id="btn-clear-chat" class="clear-chat-btn" title="Clear Conversation">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path fill="currentColor" d="M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z" />
+                            </svg>
+                            Clear
+                        </button>
+                    </div>
+                    <div id="chat-messages" class="chat-messages">
+                        <div class="message ai">
+                            Hello! I'm your NVIDIA-powered AI assistant. I can help you understand the Q-Learning process, explain the Taxi-v3 environment, or suggest optimizations for your agent. How can I help you today?
+                        </div>
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="chat-input" placeholder="Ask about RL, Taxi-v3, or hyperparameters..." autocomplete="off">
+                        <button id="btn-send-chat">
+                            <svg viewBox="0 0 24 24" width="24" height="24">
+                                <path fill="currentColor" d="M2,21L23,12L2,3V10L17,12L2,14V21Z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
